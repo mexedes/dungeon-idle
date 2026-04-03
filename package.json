@@ -10,6 +10,7 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.101.1",
     "phaser": "^3.87.0"
   },
   "devDependencies": {

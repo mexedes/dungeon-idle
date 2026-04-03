@@ -5,6 +5,9 @@ import { GameState } from '../types';
 import { MONSTER_DEFINITIONS } from '../data/monsters';
 import { FLOOR_DEFINITIONS } from '../data/floors';
 import { GAME_CONFIG } from '../config/gameConfig';
+import { AnalyticsService } from '../services/AnalyticsService';
+import { FeatureFlagService } from '../services/FeatureFlagService';
+import { CloudSaveService } from '../services/CloudSaveService';
 
 const AD_BOOST_MS = GAME_CONFIG.adBoostDurationSeconds * 1000;
 
@@ -37,6 +40,10 @@ export class MainScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Boot analytics + feature flags (non-blocking; game uses defaults while loading).
+    AnalyticsService.sessionStart();
+    void FeatureFlagService.init();
+
     this.gameState = SaveSystem.load();
 
     this.drawDungeon();
@@ -85,7 +92,7 @@ export class MainScene extends Phaser.Scene {
       const next = UpgradeSystem.buyMonster(this.gameState, monsterId);
       if (next) {
         this.gameState = next;
-        SaveSystem.save(this.gameState);
+        CloudSaveService.save(this.gameState);
         this.emitUpdate();
         this.spawnMonsterLabels();
       }
@@ -95,14 +102,17 @@ export class MainScene extends Phaser.Scene {
       const next = UpgradeSystem.buyTrap(this.gameState, trapId);
       if (next) {
         this.gameState = next;
-        SaveSystem.save(this.gameState);
+        CloudSaveService.save(this.gameState);
         this.emitUpdate();
       }
     });
 
     this.events.on('prestige', () => {
-      this.gameState = UpgradeSystem.prestige(this.gameState, this.gameState.currentFloor);
-      SaveSystem.save(this.gameState);
+      const floorBeforePrestige = this.gameState.currentFloor;
+      const gemsEarned = floorBeforePrestige * GAME_CONFIG.gemsPerFloorOnPrestige;
+      this.gameState = UpgradeSystem.prestige(this.gameState, floorBeforePrestige);
+      CloudSaveService.save(this.gameState);
+      AnalyticsService.prestige(floorBeforePrestige, gemsEarned);
       this.spawnMonsterLabels();
       this.drawDungeon();
       this.updateFloorLabel();
@@ -114,7 +124,8 @@ export class MainScene extends Phaser.Scene {
         ...this.gameState,
         adBoostExpiresAt: Date.now() + AD_BOOST_MS,
       };
-      SaveSystem.save(this.gameState);
+      CloudSaveService.save(this.gameState);
+      AnalyticsService.adView(GAME_CONFIG.adBoostDurationSeconds);
       this.emitUpdate();
     });
 
@@ -228,7 +239,7 @@ export class MainScene extends Phaser.Scene {
     };
 
     this.checkFloorProgress();
-    SaveSystem.save(this.gameState);
+    CloudSaveService.save(this.gameState);
     this.emitUpdate();
 
     if (showFeedback && rounded > 0) {
@@ -253,7 +264,7 @@ export class MainScene extends Phaser.Scene {
       this.gameState = { ...this.gameState, currentFloor: nextFloor };
       this.drawDungeon();
       this.updateFloorLabel();
-      // Notify UI of floor unlock
+      AnalyticsService.floorUnlock(nextFloor);
       this.events.emit('floorUnlocked', nextFloor);
     }
   }
