@@ -8,6 +8,8 @@ export interface GameState {
   baseDPS: number;
   prestigeCount: number;
   lastSavedAt: number;
+  /** Epoch ms when the rewarded-ad 2× income boost expires; 0 = no active boost. */
+  adBoostExpiresAt: number;
   monsters: MonsterSlot[];
   traps: TrapSlot[];
 }
@@ -60,6 +62,7 @@ export const DEFAULT_GAME_STATE: GameState = {
   baseDPS: 1,
   prestigeCount: 0,
   lastSavedAt: Date.now(),
+  adBoostExpiresAt: 0,
   monsters: [],
   traps: [],
 };

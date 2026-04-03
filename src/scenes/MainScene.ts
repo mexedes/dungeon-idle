@@ -6,6 +6,8 @@ import { MONSTER_DEFINITIONS } from '../data/monsters';
 import { FLOOR_DEFINITIONS } from '../data/floors';
 import { GAME_CONFIG } from '../config/gameConfig';
 
+const AD_BOOST_MS = GAME_CONFIG.adBoostDurationSeconds * 1000;
+
 const DUNGEON_HEIGHT = 500;
 const HERO_Y = 360;
 const HERO_SPAWN_X = 500;
@@ -104,6 +106,15 @@ export class MainScene extends Phaser.Scene {
       this.spawnMonsterLabels();
       this.drawDungeon();
       this.updateFloorLabel();
+      this.emitUpdate();
+    });
+
+    this.events.on('adRewarded', () => {
+      this.gameState = {
+        ...this.gameState,
+        adBoostExpiresAt: Date.now() + AD_BOOST_MS,
+      };
+      SaveSystem.save(this.gameState);
       this.emitUpdate();
     });
 

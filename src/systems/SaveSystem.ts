@@ -22,7 +22,8 @@ export class SaveSystem {
       if ((parsed.version ?? 0) < CURRENT_VERSION) {
         return SaveSystem.migrate(parsed);
       }
-      return parsed as GameState;
+      // Merge with defaults so new fields are never undefined in old saves.
+      return { ...DEFAULT_GAME_STATE, ...parsed } as GameState;
     } catch {
       return { ...DEFAULT_GAME_STATE, lastSavedAt: Date.now() };
     }

@@ -12,6 +12,10 @@ export interface GameConfig {
   /** Gold earned per tap as a fraction of total DPS (e.g. 0.1 = 10% of DPS). */
   clickValueMultiplier: number;
 
+  // ── Rewarded ad ──────────────────────────────────────────────────────────
+  /** Duration of the 2× income boost granted by a rewarded ad, in seconds. */
+  adBoostDurationSeconds: number;
+
   // ── Hero dungeon runs ────────────────────────────────────────────────────
   /** Gold awarded when a hero completes a dungeon run, as a fraction of total DPS. */
   heroKillGoldFraction: number;
@@ -60,4 +64,8 @@ export const GAME_CONFIG: GameConfig = {
   // Prestige
   gemsPerFloorOnPrestige: 1,
   prestigeDpsBoostPerGem: 0.5,
+
+  // Rewarded ad
+  /** Duration of the 2× income boost granted by a rewarded ad, in seconds. */
+  adBoostDurationSeconds: 300, // 5 minutes
 };

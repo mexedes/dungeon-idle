@@ -4,6 +4,7 @@ import { MONSTER_DEFINITIONS } from '../data/monsters';
 import { TRAP_DEFINITIONS } from '../data/traps';
 import { FLOOR_DEFINITIONS } from '../data/floors';
 import { UpgradeSystem } from '../systems/UpgradeSystem';
+import { AdService } from '../services/AdService';
 import { formatNumber } from '../utils/format';
 
 const ROW_H = 52;
@@ -34,6 +35,8 @@ export class UIScene extends Phaser.Scene {
   private prestigeBtn!: Phaser.GameObjects.Rectangle;
   private prestigeBtnLabel!: Phaser.GameObjects.Text;
   private offlinePopup: Phaser.GameObjects.Text | null = null;
+  private adBtn!: Phaser.GameObjects.Rectangle;
+  private adBtnLabel!: Phaser.GameObjects.Text;
 
   private activeTab: TabName = 'monsters';
   private currentState: GameState | null = null;
@@ -82,6 +85,19 @@ export class UIScene extends Phaser.Scene {
       color: '#aaaaff',
       fontFamily: 'monospace',
     }).setOrigin(0, 0);
+
+    // Watch Ad button (top-right of HUD)
+    this.adBtn = this.add.rectangle(395, 35, 160, 28, 0x446622, 1)
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.onWatchAdClicked());
+
+    this.adBtnLabel = this.add.text(395, 35, '⚡ Watch Ad 2×', {
+      fontSize: '12px',
+      color: '#aaffaa',
+      fontFamily: 'monospace',
+      fontStyle: 'bold',
+    }).setOrigin(0.5);
 
     // Floor progress bar (below dungeon)
     const progressY = 504;
@@ -208,6 +224,46 @@ export class UIScene extends Phaser.Scene {
     this.goldText.setText(`Gold: ${formatNumber(state.gold)}`);
     this.dpsText.setText(`DPS: ${formatNumber(dps)} | Gems: ${state.dungeonGems}`);
     this.updateFloorProgress(state);
+    this.refreshAdButton(state);
+  }
+
+  private refreshAdButton(state: GameState): void {
+    const now = Date.now();
+    const boostExpiresAt = state.adBoostExpiresAt ?? 0;
+    const boostActive = boostExpiresAt > now;
+
+    if (boostActive) {
+      const secondsLeft = Math.ceil((boostExpiresAt - now) / 1000);
+      const m = Math.floor(secondsLeft / 60);
+      const s = secondsLeft % 60;
+      this.adBtnLabel.setText(`⚡ 2× ${m}:${s.toString().padStart(2, '0')}`);
+      this.adBtn.fillColor = 0x334422;
+      this.adBtn.removeInteractive();
+    } else if (AdService.isLoading) {
+      this.adBtnLabel.setText('⚡ Loading...');
+      this.adBtn.fillColor = 0x334422;
+    } else {
+      this.adBtnLabel.setText('⚡ Watch Ad 2×');
+      this.adBtn.fillColor = 0x446622;
+      this.adBtn.setInteractive({ useHandCursor: true });
+    }
+  }
+
+  private onWatchAdClicked(): void {
+    if (!this.currentState || AdService.isLoading) return;
+
+    // Disable button immediately while ad loads
+    this.adBtn.removeInteractive();
+    this.adBtnLabel.setText('⚡ Loading...');
+    this.adBtn.fillColor = 0x334422;
+
+    AdService.watchRewardedAd().then(rewarded => {
+      if (rewarded) {
+        const mainScene = this.scene.get('MainScene');
+        mainScene.events.emit('adRewarded');
+        this.showFlashMessage('⚡ 2× Income for 5 min!', '#aaffaa');
+      }
+    });
   }
 
   private updateFloorProgress(state: GameState): void {

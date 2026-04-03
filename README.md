@@ -41,12 +41,12 @@ src/
 
 ## MVP Checklist
 
-- [ ] 5 dungeon floors
-- [ ] 8 monster types with upgrade paths
-- [ ] 4 trap types
-- [ ] Tap combat (bonus gold per click)
-- [ ] Offline earnings (up to 8h)
-- [ ] Prestige system (Dungeon Gems)
-- [ ] Basic upgrade panel UI
-- [ ] Save/load (localStorage)
-- [ ] 1 rewarded ad placement
+- [x] 5 dungeon floors
+- [x] 8 monster types with upgrade paths
+- [x] 4 trap types
+- [x] Tap combat (bonus gold per click)
+- [x] Offline earnings (up to 8h)
+- [x] Prestige system (Dungeon Gems)
+- [x] Basic upgrade panel UI
+- [x] Save/load (localStorage)
+- [x] 1 rewarded ad placement (2× income boost for 5 min; stub SDK — swap `AdService.watchRewardedAd()` for real SDK)

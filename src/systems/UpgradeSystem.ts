@@ -4,7 +4,7 @@ import { TRAP_DEFINITIONS } from '../data/traps';
 import { GAME_CONFIG } from '../config/gameConfig';
 
 export class UpgradeSystem {
-  /** Total DPS: sum of (monster.baseDPS * level) * trap multiplier. */
+  /** Total DPS: sum of (monster.baseDPS * level) * trap multiplier. Doubled during ad boost. */
   static getTotalDPS(state: GameState): number {
     const monsterDPS = state.monsters.reduce((sum, slot) => {
       const def = MONSTER_DEFINITIONS.find(m => m.id === slot.id);
@@ -18,7 +18,9 @@ export class UpgradeSystem {
       return mult + def.baseMultiplier * slot.level;
     }, 1); // starts at 1 (100%)
 
-    return monsterDPS * trapMultiplier + state.baseDPS;
+    const base = monsterDPS * trapMultiplier + state.baseDPS;
+    const adBoostActive = (state.adBoostExpiresAt ?? 0) > Date.now();
+    return adBoostActive ? base * 2 : base;
   }
 
   /** Gold per click (fraction of DPS defined by GAME_CONFIG, minimum 1). */
