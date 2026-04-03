@@ -1,6 +1,7 @@
 import { GameState, MonsterSlot, TrapSlot } from '../types';
 import { MONSTER_DEFINITIONS } from '../data/monsters';
 import { TRAP_DEFINITIONS } from '../data/traps';
+import { GAME_CONFIG } from '../config/gameConfig';
 
 export class UpgradeSystem {
   /** Total DPS: sum of (monster.baseDPS * level) * trap multiplier. */
@@ -20,9 +21,9 @@ export class UpgradeSystem {
     return monsterDPS * trapMultiplier + state.baseDPS;
   }
 
-  /** Gold per click (10% of DPS, minimum 1). */
+  /** Gold per click (fraction of DPS defined by GAME_CONFIG, minimum 1). */
   static getClickValue(state: GameState): number {
-    return Math.max(1, UpgradeSystem.getTotalDPS(state) * 0.1);
+    return Math.max(1, UpgradeSystem.getTotalDPS(state) * GAME_CONFIG.clickValueMultiplier);
   }
 
   /** Cost to upgrade a monster to the next level. */
@@ -73,9 +74,10 @@ export class UpgradeSystem {
     return { ...state, gold: state.gold - cost, traps: updatedTraps };
   }
 
-  /** Apply prestige: reset gold/monsters/traps, award 1 Dungeon Gem per floor completed. */
+  /** Apply prestige: reset gold/monsters/traps, award gems per floor completed. */
   static prestige(state: GameState, currentFloor: number): GameState {
-    const gemsEarned = currentFloor;
+    const gemsEarned = currentFloor * GAME_CONFIG.gemsPerFloorOnPrestige;
+    const totalGems = state.dungeonGems + gemsEarned;
     return {
       ...state,
       gold: 0,
@@ -83,9 +85,9 @@ export class UpgradeSystem {
       currentFloor: 1,
       monsters: [],
       traps: [],
-      dungeonGems: state.dungeonGems + gemsEarned,
+      dungeonGems: totalGems,
       prestigeCount: state.prestigeCount + 1,
-      baseDPS: 1 + (state.dungeonGems + gemsEarned) * 0.5,
+      baseDPS: 1 + totalGems * GAME_CONFIG.prestigeDpsBoostPerGem,
     };
   }
 }

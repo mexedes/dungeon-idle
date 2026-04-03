@@ -4,6 +4,7 @@ import { UpgradeSystem } from '../systems/UpgradeSystem';
 import { GameState } from '../types';
 import { MONSTER_DEFINITIONS } from '../data/monsters';
 import { FLOOR_DEFINITIONS } from '../data/floors';
+import { GAME_CONFIG } from '../config/gameConfig';
 
 const DUNGEON_HEIGHT = 500;
 const HERO_Y = 360;
@@ -55,17 +56,17 @@ export class MainScene extends Phaser.Scene {
       fontStyle: 'bold',
     }).setOrigin(0.5).setAlpha(0);
 
-    // Idle tick every second
+    // Idle tick (interval from config)
     this.time.addEvent({
-      delay: 1000,
+      delay: GAME_CONFIG.idleTickMs,
       callback: this.onIdleTick,
       callbackScope: this,
       loop: true,
     });
 
-    // Hero spawn every 2.5s
+    // Hero spawn (interval from config)
     this.time.addEvent({
-      delay: 2500,
+      delay: GAME_CONFIG.heroSpawnMs,
       callback: this.spawnHero,
       callbackScope: this,
       loop: true,
@@ -198,8 +199,8 @@ export class MainScene extends Phaser.Scene {
       duration,
       ease: 'Linear',
       onComplete: () => {
-        // Award gold when hero "dies" at dungeon entrance
-        const goldDrop = Math.max(1, Math.floor(UpgradeSystem.getTotalDPS(this.gameState) * 0.5));
+        // Award gold when hero completes dungeon run (fraction of DPS from config)
+        const goldDrop = Math.max(1, Math.floor(UpgradeSystem.getTotalDPS(this.gameState) * GAME_CONFIG.heroKillGoldFraction));
         this.awardGold(goldDrop, false);
         hero.destroy();
         this.heroes = this.heroes.filter(h => h !== hero);
@@ -261,11 +262,13 @@ export class MainScene extends Phaser.Scene {
   private applyOfflineEarnings(): void {
     const now = Date.now();
     const secondsAway = Math.floor((now - this.gameState.lastSavedAt) / 1000);
-    const effectiveSeconds = Math.min(secondsAway, 8 * 60 * 60);
+    // Cap at configured max offline duration (GDD: 8 hours = 28 800 s)
+    const effectiveSeconds = Math.min(secondsAway, GAME_CONFIG.offlineMaxSeconds);
 
-    if (effectiveSeconds > 30) {
+    if (effectiveSeconds > GAME_CONFIG.offlineMinThresholdSeconds) {
       const dps = UpgradeSystem.getTotalDPS(this.gameState);
-      const offlineGold = Math.floor(dps * effectiveSeconds);
+      // GDD §9: offlineGold = goldPerSec × offlineIncomeRate × min(seconds, maxSeconds)
+      const offlineGold = Math.floor(dps * GAME_CONFIG.offlineIncomeRate * effectiveSeconds);
       if (offlineGold > 0) {
         this.awardGold(offlineGold, false);
         this.events.emit('offlineEarnings', offlineGold, effectiveSeconds);
